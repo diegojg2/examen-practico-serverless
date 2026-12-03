@@ -15,6 +15,11 @@ provider:
       Ref: FestivalCheckInInscripciones
     FCI_TABLA_USUARIOS:
       Ref: FestivalCheckInUsuarios
+    TABLA_PIEZAS: { Ref: TablaPiezas }
+    TABLA_INCIDENCIAS: { Ref: TablaIncidencias }
+    TABLA_MEDIDAS_CORRECTIVAS: { Ref: TablaMedidasCorrectivas }
+    TABLA_INCIDENCIAS_MEDIDAS: { Ref: TablaIncidenciasMedidas }
+
   httpApi:
     payload: '2.0'
     cors:
@@ -35,6 +40,28 @@ package:
     - "!.env*"
 
 functions:
+  crearIncidencia:
+    handler: src/incidencias/crear-listar/handler.crearHandler
+    events:
+      - httpApi: { method: POST, path: /incidencias }
+  listarIncidencias:
+    handler: src/incidencias/crear-listar/handler.listarHandler
+    events:
+      - httpApi: { method: GET, path: /incidencias }
+  modificarIncidencias:
+    handler: src/incidencias/modificar-prioridad/handler.handler
+    events:
+      - httpApi: { method: PATCH, path: /incidencias }
+
+  crearMedidaCorrectiva:
+    handler: src/medidas_correctivas/crear-listar/handler.crearHandler
+    events:
+      - httpApi: { method: POST, path: /medidas_correctivas }
+  listarMedidaCorrectiva:
+    handler: src/medidas_correctivas/crear-listar/handler.listarHandler
+    events:
+      - httpApi: { method: GET, path: /medidas_correctivas }
+
   crearObra:
     handler: src/eventos/crear-obra/handler.handler
     events:
@@ -93,6 +120,82 @@ functions:
 
 resources:
   Resources:
+    TablaPiezas:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: PIEZAS_examen-ch03-20261203
+        
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - { AttributeName: PIEZA_ID, AttributeType: N }
+        KeySchema:
+          - AttributeName: PIEZA_ID
+            KeyType: HASH
+
+    TablaIncidencias:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: INCIDENCIAS_examen-ch03-20261203
+    
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - { AttributeName: INCIDENCIA_ID, AttributeType: N }
+          - { AttributeName: PIEZSA_ID, AttributeType: N }
+        KeySchema:
+          - AttributeName: INCIDENCIA_ID
+            KeyType: HASH  
+ 
+        GlobalSecondaryIndexes:
+          - IndexName: PorPieza
+            KeySchema:
+              - AttributeName: PIEZA_ID
+                KeyType: HASH   
+              - AttributeName: INCIDENCIA_ID
+                KeyType: RANGE  
+            Projection:
+              ProjectionType: INCLUDE  
+              NonKeyAttributes:
+                - DESCRIPCION
+                - PRIORIDAD
+
+    TablaMedidasCorrectivas:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: MEDIDAS_CORRECTIVAS_examen-ch03-20261203
+        
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - { AttributeName: MEDIDA_CORRECTIVA_ID, AttributeType: N }
+        KeySchema:
+          - AttributeName: MEDIDA_CORRECTIVA_ID
+            KeyType: HASH    
+
+    TablaIncidenciaMedida:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: INCIDENCIA_MEDIDA_examen-ch03-20261203
+        
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - { AttributeName: INCIDENCIA_ID, AttributeType: N }
+          - { AttributeName: MEDIDA_CORRECTIVA_ID, AttributeType: N }
+        KeySchema:
+          - AttributeName: INCIDENCIA_ID
+            KeyType: HASH  
+          - AttributeName: MEDIDA_CORRECTIVA_ID
+            KeyType: RANGE 
+        GlobalSecondaryIndexes:
+          - IndexName: PorMedidaCorrectiva
+            KeySchema:
+              - AttributeName: MEDIDA_CORRECTIVA_ID
+                KeyType: HASH  
+              - AttributeName: INCIDENCIA_ID
+                KeyType: RANGE 
+            Projection:
+              ProjectionType: INCLUDE
+              NonKeyAttributes:
+                - ROL
+
     TablaObras:
       Type: AWS::DynamoDB::Table
       Properties:
@@ -186,3 +289,8 @@ resources:
     NombreTablaUsuariosFCI:
       Value:
         Ref: FestivalCheckInUsuarios
+    MedidasCorrectivasTableName:
+      Value: { Ref: TablaMedidasCorrectivas }
+    IncidenciasMedidasTableName:
+      Value: { Ref: TablaIncidenciasMedidas }
+   
